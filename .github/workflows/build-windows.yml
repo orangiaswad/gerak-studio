@@ -1,0 +1,55 @@
+name: Build & Rilis Windows EXE
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout kode sumber
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Instal dependensi
+        run: npm ci
+
+      - name: Build aplikasi web (Vite + TypeScript)
+        run: npm run build
+
+      - name: Build Windows Installer & Portable (.exe)
+        run: npx electron-builder --win nsis portable --x64 --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Unggah file EXE ke GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }}
+          name: Gerak Studio v1.0.0 (Windows x64)
+          make_latest: 'true'
+          body: |
+            ## Gerak Studio v1.0.0 — Editor Motion Graphics Desktop (Bahasa Indonesia)
+
+            Klik salah satu file di bagian **Assets** di bawah untuk langsung mengunduh:
+            - **`GerakStudio-Setup-1.0.0-x64.exe`** — Installer lengkap Windows 64-bit (Bahasa Indonesia, pilih folder instalasi, shortcut Desktop & Start Menu otomatis).
+            - **`GerakStudio-Portable-1.0.0-x64.exe`** — Versi Portable (langsung jalan tanpa instalasi).
+
+            ### Catatan Windows SmartScreen
+            Aplikasi belum memakai sertifikat *code signing*. Jika muncul peringatan *Windows protected your PC*, klik **More info** → **Run anyway**.
+          files: |
+            release/GerakStudio-Setup-*.exe
+            release/GerakStudio-Portable-*.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
